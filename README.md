@@ -1,4 +1,4 @@
-# HargoShop – Full Stack E-Commerce Web Application
+# HargoShop – Full Stack E-Commerce Web Application with Secure Payment Gateway Integration
 
 HargoShop is a full-stack e-commerce web application that provides a simple online shopping experience. Users can browse products, manage their shopping cart, place orders, and make payments through Razorpay integration.
 
