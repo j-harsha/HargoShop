@@ -81,7 +81,7 @@ Razorpay is integrated to handle payment order creation and payment signature ve
 
 ## Author
 ```bash
-**J Harsha**
+J Harsha
 Electronics and Communication Engineering Graduate
 Bengaluru, India
 ```
