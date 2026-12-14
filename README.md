@@ -80,9 +80,8 @@ Open `frontend/index.html` using VS Code Live Server.
 Razorpay is integrated to handle payment order creation and payment signature verification. The application supports testing payment success and failure scenarios using Razorpay Test Mode.
 
 ## Author
-
-**J Harsha**
 ```bash
+**J Harsha**
 Electronics and Communication Engineering Graduate
 Bengaluru, India
 ```
