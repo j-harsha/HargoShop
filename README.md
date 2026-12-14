@@ -27,6 +27,7 @@ HargoShop/
 │
 ├── backend/
 │   ├── server.js
+|   ├── .env.example
 │   ├── package.json
 │   └── package-lock.json
 │
