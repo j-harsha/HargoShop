@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">🛒 Cart</div>
+  </header>
+
+  <div class="cartSection">
+    <h2>Cart Items</h2>
+
+    <div id="cartItems"></div>
+
+    <h3 id="total"></h3>
+
+    <button class="payBtn" id="payBtn" onclick="checkout()">
+      Proceed To Payment
+    </button>
+  </div>
+
+  <div class="successPopup" id="successPopup">
+    ✅ Payment Successful!
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:5000";
+
+    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+    let orderHistory = JSON.parse(localStorage.getItem("orders")) || [];
+
+    const cartItems = document.getElementById("cartItems");
+    const total = document.getElementById("total");
+    const payBtn = document.getElementById("payBtn");
+
+    function loadCart() {
+      if (cart.length === 0) {
+        cartItems.innerHTML = "<h3>🛒 Cart is Empty</h3>";
+        total.innerHTML = "";
+        payBtn.disabled = true;
+        return;
+      }
+
+      payBtn.disabled = false;
+
+      let grandTotal = 0;
+      cartItems.innerHTML = "";
+
+      cart.forEach((item, index) => {
+        grandTotal += Number(item.price);
+
+        cartItems.innerHTML += `
+          <div class="cartItem">
+            <div>${item.name} - ₹${item.price}</div>
+            <button class="removeBtn" onclick="removeItem(${index})">
+              Remove
+            </button>
+          </div>
+        `;
+      });
+
+      total.innerHTML = `Total : ₹${grandTotal}`;
+    }
+
+    function removeItem(index) {
+      cart.splice(index, 1);
+
+      localStorage.setItem("cart", JSON.stringify(cart));
+
+      loadCart();
+    }
+
+    async function checkout() {
+      if (cart.length === 0) {
+        alert("Your cart is empty.");
+        return;
+      }
+
+      if (typeof Razorpay === "undefined") {
+        alert("Razorpay Checkout could not be loaded. Check your internet connection.");
+        return;
+      }
+
+      payBtn.disabled = true;
+      payBtn.textContent = "Processing...";
+
+      try {
+        // Ask the backend to create an order.
+        const orderResponse = await fetch(`${API_URL}/create-order`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            items: cart.map(item => ({ id: item.id }))
+          })
+        });
+
+        const order = await orderResponse.json();
+
+        if (!orderResponse.ok) {
+          throw new Error(order.message || "Unable to create order.");
+        }
+
+        // Get the public Razorpay Key ID.
+        const keyResponse = await fetch(`${API_URL}/razorpay-key`);
+        const keyData = await keyResponse.json();
+
+        if (!keyResponse.ok) {
+          throw new Error(keyData.message || "Unable to load payment configuration.");
+        }
+
+        const options = {
+          key: keyData.key,
+          amount: order.amount,
+          currency: order.currency,
+          name: "HargoShop",
+          description: "Test Payment",
+          order_id: order.id,
+
+          handler: async function (paymentResponse) {
+            try {
+              // Verify payment on the backend.
+              const verifyResponse = await fetch(`${API_URL}/verify-payment`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify(paymentResponse)
+              });
+
+              const verification = await verifyResponse.json();
+
+              if (!verifyResponse.ok || !verification.success) {
+                throw new Error(
+                  verification.message || "Payment verification failed."
+                );
+              }
+
+              showSuccess(paymentResponse.razorpay_payment_id);
+            } catch (error) {
+              alert(error.message || "Payment verification failed.");
+              payBtn.disabled = false;
+              payBtn.textContent = "Proceed To Payment";
+            }
+          },
+
+          modal: {
+            ondismiss: function () {
+              payBtn.disabled = false;
+              payBtn.textContent = "Proceed To Payment";
+              alert("Payment was cancelled or the payment window was closed.");
+            }
+          },
+
+          theme: {
+            color: "#131921"
+          }
+        };
+
+        const razorpayCheckout = new Razorpay(options);
+
+        razorpayCheckout.on("payment.failed", function (response) {
+          alert(
+            response.error.description || "Payment failed. Please try again."
+          );
+
+          payBtn.disabled = false;
+          payBtn.textContent = "Proceed To Payment";
+        });
+
+        razorpayCheckout.open();
+
+      } catch (error) {
+        alert(error.message || "Something went wrong. Please try again.");
+        payBtn.disabled = false;
+        payBtn.textContent = "Proceed To Payment";
+      }
+    }
+
+    function showSuccess(paymentId) {
+      const popup = document.getElementById("successPopup");
+
+      popup.style.display = "block";
+
+      cart.forEach(item => {
+        orderHistory.push({
+          ...item,
+          paymentId: paymentId,
+          purchaseDate: new Date().toLocaleString()
+        });
+      });
+
+      localStorage.setItem("orders", JSON.stringify(orderHistory));
+      localStorage.removeItem("cart");
+
+      cart = [];
+
+      setTimeout(() => {
+        window.location.href = "orders.html";
+      }, 2500);
+    }
+
+    loadCart();
+  </script>
+
+</body>
+</html>

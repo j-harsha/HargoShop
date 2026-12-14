@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">
+      📦 My Orders
+    </div>
+  </header>
+
+  <div class="orderSection">
+    <h2>Purchased Products</h2>
+    <div id="orderItems"></div>
+  </div>
+
+  <script>
+    let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+    const orderItems = document.getElementById("orderItems");
+
+    if (orders.length === 0) {
+      orderItems.innerHTML = "<h3>No Orders Yet</h3>";
+    } else {
+      orders.forEach(item => {
+        orderItems.innerHTML += `
+          <div class="orderItem">
+            <div>
+              <strong>${item.name}</strong>
+              <div>₹${item.price}</div>
+              ${item.purchaseDate ? `<small>${item.purchaseDate}</small>` : ""}
+              ${item.paymentId ? `<div><small>Payment ID: ${item.paymentId}</small></div>` : ""}
+            </div>
+          </div>
+        `;
+      });
+    }
+  </script>
+
+</body>
+</html>
